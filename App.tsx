@@ -50,10 +50,7 @@ const transactions = [
 function App() {
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar
-        backgroundColor={COLORS.background}
-        barStyle="dark-content"
-      />
+      <StatusBar barStyle="dark-content" />
 
       <View style={styles.container}>
         <ScrollView
