@@ -1,4 +1,20 @@
-import React from 'react';
+import BudgetScreen from './src/screens/BudgetScreen';
+import OpeningBalanceScreen from './src/screens/OpeningBalanceScreen';
+import {hasOpeningBalance} from './src/database/settingsService';
+import {formatDate} from './src/utils/formatDate';
+import {getRecentTransactions} from './src/database/transactionService';
+import {Transaction} from './src/types/transaction';
+import React, {useEffect, useState} from 'react';
+import AnalyticsScreen from './src/screens/AnalyticsScreen';
+import TransactionsScreen from './src/screens/TransactionsScreen';
+import AddTransactionScreen from './src/screens/AddTransactionScreen';
+import {getBalanceSummary} from './src/database/balanceService';
+import { initializeDatabase } from './src/database/database';
+import { COLORS } from './src/constants/theme';
+import {
+  getMonthlyExpenses,
+  getTotalMonthlyBudget,
+} from './src/database/budgetService';
 import {
   SafeAreaView,
   StatusBar,
@@ -9,45 +25,138 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-const COLORS = {
-  background: '#F2F1FF',
-  primary: '#7774E8',
-  navy: '#25264B',
-  muted: '#9292AC',
-  white: '#FFFFFF',
-  green: '#36B99A',
-  red: '#F07891',
-  border: '#E9E7FA',
-};
 
-const transactions = [
-  {
-    icon: '🍔',
-    name: 'Food & Dining',
-    date: 'Today, 12:30 PM',
-    amount: '- ₹450',
-    color: '#FFF0E8',
-    expense: true,
-  },
-  {
-    icon: '💰',
-    name: 'Monthly Salary',
-    date: 'Today, 09:00 AM',
-    amount: '+ ₹25,000',
-    color: '#E5F8F1',
-    expense: false,
-  },
-  {
-    icon: '🚕',
-    name: 'Transportation',
-    date: 'Yesterday',
-    amount: '- ₹180',
-    color: '#EEEAFE',
-    expense: true,
-  },
-];
 
 function App() {
+  const [showAddTransaction, setShowAddTransaction] = useState(false);
+  const [showBudgetScreen, setShowBudgetScreen] = useState(false);
+  const [showTransactionsScreen, setShowTransactionsScreen] = useState(false);
+  const [showAnalyticsScreen, setShowAnalyticsScreen] = useState(false);
+  const [setupComplete, setSetupComplete] = useState<boolean | null>(null);
+
+  useEffect(() => {
+  const loadDashboard = async () => {
+    try {
+      await initializeDatabase();
+
+      const isSetupComplete = await hasOpeningBalance();
+
+      setSetupComplete(isSetupComplete);
+
+      if (isSetupComplete) {
+  await refreshBalance();
+  await refreshTransactions();
+  await refreshBudget();
+}
+    } catch (error) {
+      console.error('Dashboard loading failed:', error);
+    }
+  };
+
+  loadDashboard();
+}, []);
+if (showAnalyticsScreen) {
+
+  return (
+    <AnalyticsScreen
+      onClose={() => setShowAnalyticsScreen(false)}
+    />
+  );
+}
+if (showTransactionsScreen) {
+  return (
+    <TransactionsScreen
+      onClose={() => setShowTransactionsScreen(false)}
+    />
+  );
+}
+if (showBudgetScreen) {
+  return (
+    <BudgetScreen
+      onClose={() => setShowBudgetScreen(false)}
+      onSaved={async () => {
+        await refreshBudget();
+      }}
+    />
+  );
+}
+  if (showAddTransaction) {
+    return (
+      <AddTransactionScreen
+        onClose={() => setShowAddTransaction(false)}
+        onSaved={async () => {
+  await refreshBalance();
+  await refreshTransactions();
+  await refreshBudget();
+  setShowAddTransaction(false);
+}}
+      />
+    );
+  }
+  
+  const [balance, setBalance] = useState({
+  openingBalance: 0,
+  totalIncome: 0,
+  totalExpense: 0,
+  availableBalance: 0,
+});
+const [transactions, setTransactions] = useState<Transaction[]>([]);
+const [monthlyBudget, setMonthlyBudget] = useState(0);
+const [monthlyExpenses, setMonthlyExpenses] = useState(0);
+const refreshBalance = async () => {
+  try {
+    const summary = await getBalanceSummary();
+    setBalance(summary);
+  } catch (error) {
+    console.error('Balance refresh failed:', error);
+  }
+};
+const refreshTransactions = async () => {
+  try {
+    const data = await getRecentTransactions();
+    setTransactions(data);
+  } catch (error) {
+    console.error('Transaction loading failed:', error);
+  }
+};
+const refreshBudget = async () => {
+  try {
+    const today = new Date();
+
+    const currentMonth = `${today.getFullYear()}-${String(
+      today.getMonth() + 1,
+    ).padStart(2, '0')}`;
+
+    const budget = await getTotalMonthlyBudget(currentMonth);
+    const expenses = await getMonthlyExpenses(currentMonth);
+
+    setMonthlyBudget(budget);
+    setMonthlyExpenses(expenses);
+  } catch (error) {
+    console.error('Budget loading failed:', error);
+  }
+};
+if (setupComplete === null) {
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <Text style={{textAlign: 'center', marginTop: 50}}>
+        Loading Spendly...
+      </Text>
+    </SafeAreaView>
+  );
+}
+
+if (!setupComplete) {
+  return (
+    <OpeningBalanceScreen
+      onComplete={async () => {
+        await refreshBalance();
+        await refreshTransactions();
+        setSetupComplete(true);
+      }}
+    />
+  );
+}
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
@@ -73,50 +182,84 @@ function App() {
           <View style={styles.balanceCard}>
             <Text style={styles.balanceLabel}>Available Balance</Text>
 
-            <Text style={styles.balanceAmount}>₹ 45,850.00</Text>
+            <Text style={styles.balanceAmount}>
+  ₹ {balance.availableBalance.toLocaleString('en-IN')}
+</Text>
 
             <View style={styles.balanceDivider} />
 
             <View style={styles.balanceStats}>
               <View>
                 <Text style={styles.statLabel}>↑ Total Income</Text>
-                <Text style={styles.incomeAmount}>₹ 55,000</Text>
+                <Text style={styles.incomeAmount}>
+  ₹ {balance.totalIncome.toLocaleString('en-IN')}
+</Text>
               </View>
 
               <View>
                 <Text style={styles.statLabel}>↓ Total Expense</Text>
-                <Text style={styles.expenseAmount}>₹ 9,150</Text>
+                <Text style={styles.expenseAmount}>
+  ₹ {balance.totalExpense.toLocaleString('en-IN')}
+</Text>
               </View>
             </View>
           </View>
 
           {/* Budget */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Monthly Budget</Text>
-            <Text style={styles.seeAll}>View Details →</Text>
-          </View>
+<View style={styles.sectionHeader}>
+  <Text style={styles.sectionTitle}>Monthly Budget</Text>
+  <TouchableOpacity onPress={() => setShowBudgetScreen(true)}>
+  <Text style={styles.seeAll}>View Details →</Text>
+</TouchableOpacity>
+</View>
 
-          <View style={styles.budgetCard}>
-            <View style={styles.budgetTop}>
-              <View>
-                <Text style={styles.budgetLabel}>You've spent</Text>
-                <Text style={styles.budgetAmount}>₹ 9,150</Text>
-              </View>
+<View style={styles.budgetCard}>
+  <View style={styles.budgetTop}>
+    <View>
+      <Text style={styles.budgetLabel}>You've spent</Text>
+      <Text style={styles.budgetAmount}>
+        ₹ {monthlyExpenses.toLocaleString('en-IN')}
+      </Text>
+    </View>
 
-              <View style={styles.budgetBadge}>
-                <Text style={styles.budgetBadgeText}>30.5%</Text>
-              </View>
-            </View>
+    <View style={styles.budgetBadge}>
+      <Text style={styles.budgetBadgeText}>
+        {monthlyBudget > 0
+          ? `${((monthlyExpenses / monthlyBudget) * 100).toFixed(1)}%`
+          : '0%'}
+      </Text>
+    </View>
+  </View>
 
-            <View style={styles.progressBackground}>
-              <View style={styles.progressFill} />
-            </View>
+  <View style={styles.progressBackground}>
+    <View
+      style={[
+        styles.progressFill,
+        {
+          width: `${
+            monthlyBudget > 0
+              ? Math.min((monthlyExpenses / monthlyBudget) * 100, 100)
+              : 0
+          }%`,
+        },
+      ]}
+    />
+  </View>
 
-            <View style={styles.budgetBottom}>
-              <Text style={styles.budgetSmall}>₹ 20,850 remaining</Text>
-              <Text style={styles.budgetSmall}>Budget: ₹ 30,000</Text>
-            </View>
-          </View>
+  <View style={styles.budgetBottom}>
+    <Text style={styles.budgetSmall}>
+      {monthlyBudget > monthlyExpenses
+        ? `₹ ${(monthlyBudget - monthlyExpenses).toLocaleString('en-IN')} remaining`
+        : monthlyBudget > 0
+          ? `₹ ${(monthlyExpenses - monthlyBudget).toLocaleString('en-IN')} overspent`
+          : 'No budget set'}
+    </Text>
+
+    <Text style={styles.budgetSmall}>
+      Budget: ₹ {monthlyBudget.toLocaleString('en-IN')}
+    </Text>
+  </View>
+</View>
 
           {/* Quick Actions */}
           <View style={styles.sectionHeader}>
@@ -144,41 +287,99 @@ function App() {
               </View>
               <Text style={styles.actionText}>History</Text>
             </TouchableOpacity>
+
+            <TouchableOpacity
+  style={styles.actionCard}
+  onPress={() => setShowAddTransaction(true)}
+></TouchableOpacity>
+
+<TouchableOpacity
+  style={styles.actionCard}
+  onPress={() => setShowAddTransaction(true)}
+></TouchableOpacity>
           </View>
 
           {/* Recent Transactions */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Recent Transactions</Text>
-            <Text style={styles.seeAll}>See All →</Text>
+            <TouchableOpacity
+  onPress={() => setShowTransactionsScreen(true)}>
+  <Text style={styles.seeAll}>See All →</Text>
+</TouchableOpacity>
           </View>
 
           <View style={styles.transactionCard}>
-            {transactions.map((item, index) => (
-              <View key={index} style={styles.transactionRow}>
-                <View
-                  style={[
-                    styles.transactionIcon,
-                    {backgroundColor: item.color},
-                  ]}
-                >
-                  <Text style={styles.transactionEmoji}>{item.icon}</Text>
-                </View>
+          {transactions.length === 0 && (
+  <View style={{paddingVertical: 25, alignItems: 'center'}}>
+    <Text style={{fontSize: 30}}>💸</Text>
+    <Text
+      style={{
+        color: COLORS.muted,
+        fontSize: 13,
+        marginTop: 8,
+      }}
+    >
+      No transactions yet
+    </Text>
+    <Text
+      style={{
+        color: COLORS.muted,
+        fontSize: 11,
+        marginTop: 4,
+      }}
+    >
+      Your transactions will appear here.
+    </Text>
+  </View>
+)}
+            {transactions.map((item) => (
+  <View key={item.id} style={styles.transactionRow}>
+    <View
+      style={[
+        styles.transactionIcon,
+        {
+          backgroundColor:
+            item.type === 'expense' ? '#FFF0E8' : '#E5F8F1',
+        },
+      ]}
+    >
+      <Text style={styles.transactionEmoji}>
+        {item.category === 'Food'
+          ? '🍔'
+          : item.category === 'Travel'
+          ? '🚕'
+          : item.category === 'Shopping'
+          ? '🛍️'
+          : item.category === 'Bills'
+          ? '📄'
+          : item.category === 'Education'
+          ? '📚'
+          : item.category === 'Health'
+          ? '❤️'
+          : '💰'}
+      </Text>
+    </View>
 
-                <View style={styles.transactionDetails}>
-                  <Text style={styles.transactionName}>{item.name}</Text>
-                  <Text style={styles.transactionDate}>{item.date}</Text>
-                </View>
+    <View style={styles.transactionDetails}>
+      <Text style={styles.transactionName}>{item.title}</Text>
+      <Text style={styles.transactionDate}>
+  {formatDate(item.date)}
+</Text>
+    </View>
 
-                <Text
-                  style={[
-                    styles.transactionAmount,
-                    {color: item.expense ? COLORS.red : COLORS.green},
-                  ]}
-                >
-                  {item.amount}
-                </Text>
-              </View>
-            ))}
+    <Text
+      style={[
+        styles.transactionAmount,
+        {
+          color: item.type === 'expense' ? COLORS.red : COLORS.green,
+        },
+      ]}
+    >
+      {item.type === 'expense' ? '- ' : '+ '}
+      ₹ {item.amount.toLocaleString('en-IN')}
+    </Text>
+  </View>
+))}
           </View>
         </ScrollView>
 
@@ -191,7 +392,18 @@ function App() {
             ['◔', 'Analytics'],
             ['•••', 'More'],
           ].map(([icon, label], index) => (
-            <TouchableOpacity key={label} style={styles.navItem}>
+            <TouchableOpacity
+  key={label}
+  style={styles.navItem}
+  onPress={() => {
+    if (label === 'Analytics') {
+      setShowAnalyticsScreen(true);
+    } else if (label === 'Transactions') {
+      setShowTransactionsScreen(true);
+    } else if (label === 'Budget') {
+      setShowBudgetScreen(true);
+    }
+  }}>
               <Text
                 style={[
                   styles.navIcon,
