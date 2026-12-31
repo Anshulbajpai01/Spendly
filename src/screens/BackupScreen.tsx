@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {
-  SafeAreaView,
+
   View,
   Text,
   TouchableOpacity,
@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {
   createFullBackup,
@@ -20,9 +21,15 @@ import {
 
 interface Props {
   onClose: () => void;
+  onChangePin: () => void;
+  onOpenCalendar: () => void;
 }
 
-const BackupScreen: React.FC<Props> = ({onClose}) => {
+const BackupScreen: React.FC<Props> = ({
+  onClose,
+  onChangePin,
+  onOpenCalendar,
+}) => {
   const [loading, setLoading] = useState(false);
 
   const handleBackup = async () => {
@@ -32,10 +39,7 @@ const BackupScreen: React.FC<Props> = ({onClose}) => {
       const filePath = await createFullBackup();
       await shareBackupFile(filePath);
 
-      Alert.alert(
-        'Backup Created',
-        'Your Spendly data backup has been created successfully.',
-      );
+      Alert.alert('Backup Created', 'Your Spendly backup was created successfully.');
     } catch (error) {
       Alert.alert('Error', 'Unable to create backup.');
     } finally {
@@ -50,10 +54,7 @@ const BackupScreen: React.FC<Props> = ({onClose}) => {
       const filePath = await exportTransactionsCSV();
       await shareCSVFile(filePath);
 
-      Alert.alert(
-        'Export Successful',
-        'Your transactions have been exported successfully.',
-      );
+      Alert.alert('Export Successful', 'Transactions exported successfully.');
     } catch (error) {
       Alert.alert('Error', 'Unable to export transactions.');
     } finally {
@@ -64,12 +65,9 @@ const BackupScreen: React.FC<Props> = ({onClose}) => {
   const handleRestore = () => {
     Alert.alert(
       'Restore Backup?',
-      'Restoring will replace all your current transactions, budgets, savings goals and settings. This cannot be undone. Create a backup of your current data first if you need it.',
+      'Restoring will replace your current financial data. This cannot be undone. Create a backup first if needed.',
       [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
+        {text: 'Cancel', style: 'cancel'},
         {
           text: 'Continue',
           style: 'destructive',
@@ -80,7 +78,7 @@ const BackupScreen: React.FC<Props> = ({onClose}) => {
 
               Alert.alert(
                 'Restore Successful',
-                'Your Spendly data has been restored successfully.',
+                'Your Spendly data has been restored.',
               );
             } catch (error: any) {
               if (
@@ -104,25 +102,50 @@ const BackupScreen: React.FC<Props> = ({onClose}) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+  style={styles.container}
+  edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={onClose}>
+        <TouchableOpacity style={styles.backButton} onPress={onClose}>
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
 
-        <Text style={styles.heading}>Backup & Export</Text>
-
+        <Text style={styles.heading}>More Options</Text>
         <Text style={styles.subtitle}>
-          Keep your financial data safe and accessible.
+          Manage your data and account security.
         </Text>
 
         <View style={styles.card}>
-          <Text style={styles.icon}>☁️</Text>
+  <Text style={styles.icon}>📅</Text>
+  <Text style={styles.cardTitle}>Calendar</Text>
+  <Text style={styles.description}>
+    View your daily transactions and track your spending by date.
+  </Text>
 
+  <TouchableOpacity
+    style={styles.primaryButton}
+    onPress={onOpenCalendar}>
+    <Text style={styles.buttonText}>Open Calendar</Text>
+  </TouchableOpacity>
+</View>
+
+        <View style={styles.card}>
+          <Text style={styles.icon}>🔐</Text>
+          <Text style={styles.cardTitle}>Security Settings</Text>
+          <Text style={styles.description}>
+            Protect your financial information by updating your PIN.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={onChangePin}>
+            <Text style={styles.buttonText}>Change PIN</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.icon}>💾</Text>
           <Text style={styles.cardTitle}>Full Data Backup</Text>
-
           <Text style={styles.description}>
             Create a complete JSON backup of your transactions,
             budgets, savings goals and settings.
@@ -132,69 +155,52 @@ const BackupScreen: React.FC<Props> = ({onClose}) => {
             style={styles.primaryButton}
             onPress={handleBackup}
             disabled={loading}>
-            <Text style={styles.buttonText}>
-              Create & Share Backup
-            </Text>
+            <Text style={styles.buttonText}>Create & Share Backup</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.icon}>📊</Text>
-
           <Text style={styles.cardTitle}>Export Transactions</Text>
-
           <Text style={styles.description}>
             Export your transaction history as a CSV file.
-            You can open it in spreadsheet applications.
           </Text>
 
           <TouchableOpacity
             style={styles.secondaryButton}
             onPress={handleCSVExport}
             disabled={loading}>
-            <Text style={styles.buttonText}>
-              Export CSV
-            </Text>
+            <Text style={styles.buttonText}>Export CSV</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.icon}>♻️</Text>
-
+          <Text style={styles.icon}>🔄</Text>
           <Text style={styles.cardTitle}>Restore Backup</Text>
-
           <Text style={styles.description}>
-            Select a previously created Spendly JSON backup
-            and restore your saved financial data.
+            Restore your financial data from a previously created JSON backup.
           </Text>
 
           <TouchableOpacity
             style={styles.restoreButton}
             onPress={handleRestore}
             disabled={loading}>
-            <Text style={styles.buttonText}>
-              Choose Backup & Restore
-            </Text>
+            <Text style={styles.buttonText}>Choose Backup & Restore</Text>
           </TouchableOpacity>
         </View>
 
         {loading && (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#6558D3" />
-            <Text style={styles.loadingText}>
-              Please wait...
-            </Text>
+            <Text style={styles.loadingText}>Please wait...</Text>
           </View>
         )}
 
         <View style={styles.privacyCard}>
-          <Text style={styles.privacyTitle}>
-            🔒 Your Privacy Matters
-          </Text>
-
+          <Text style={styles.privacyTitle}>🔒 Your Privacy Matters</Text>
           <Text style={styles.privacyText}>
-            Your financial data stays stored locally on your
-            device. Backup and export are initiated manually.
+            Your financial data stays stored locally on your device.
+            Backup and export are initiated manually.
           </Text>
         </View>
       </ScrollView>

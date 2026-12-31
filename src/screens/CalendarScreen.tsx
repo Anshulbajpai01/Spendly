@@ -1,13 +1,14 @@
 import React, {useState, useEffect} from 'react';
 
 import {
-  SafeAreaView,
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
 } from 'react-native';
+
+import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {COLORS} from '../constants/theme';
 import {getTransactions} from '../database/transactionService';
@@ -87,25 +88,35 @@ function CalendarScreen({onClose}: CalendarScreenProps) {
     ).getDay();
   };
 
-  // Transactions for Selected Date
-  const getSelectedDateTransactions = () => {
-    if (selectedDay === null) {
-      return [];
-    }
-
+  // Get Transactions for a Particular Day
+  const getTransactionsForDay = (day: number) => {
     return transactions.filter(transaction => {
       const transactionDate = new Date(transaction.date);
 
       return (
-        transactionDate.getDate() === selectedDay &&
+        transactionDate.getDate() === day &&
         transactionDate.getMonth() === currentDate.getMonth() &&
         transactionDate.getFullYear() === currentDate.getFullYear()
       );
     });
   };
 
+  // Transactions for Selected Date
+  const getSelectedDateTransactions = () => {
+    if (selectedDay === null) {
+      return [];
+    }
+
+    return getTransactionsForDay(selectedDay);
+  };
+
+  const selectedDateTransactions = getSelectedDateTransactions();
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'left', 'right']}>
+
       <ScrollView contentContainerStyle={styles.content}>
         {/* Back Button */}
         <TouchableOpacity onPress={onClose}>
@@ -155,6 +166,9 @@ function CalendarScreen({onClose}: CalendarScreenProps) {
           {Array.from({length: getDaysInMonth()}).map((_, index) => {
             const day = index + 1;
 
+            const hasTransactions =
+              getTransactionsForDay(day).length > 0;
+
             return (
               <TouchableOpacity
                 key={day}
@@ -163,6 +177,7 @@ function CalendarScreen({onClose}: CalendarScreenProps) {
                   selectedDay === day && styles.selectedDay,
                 ]}
                 onPress={() => setSelectedDay(day)}>
+
                 <Text
                   style={[
                     styles.calendarDayText,
@@ -170,9 +185,25 @@ function CalendarScreen({onClose}: CalendarScreenProps) {
                   ]}>
                   {day}
                 </Text>
+
+                {/* Red Dot for Transactions */}
+                <View style={styles.dayIndicatorContainer}>
+                  {hasTransactions && (
+                    <View style={styles.transactionDot} />
+                  )}
+                </View>
+
               </TouchableOpacity>
             );
           })}
+        </View>
+
+        {/* Legend */}
+        <View style={styles.legend}>
+          <View style={styles.transactionDot} />
+          <Text style={styles.legendText}>
+            Transaction recorded
+          </Text>
         </View>
 
         {/* Selected Date Transactions */}
@@ -185,12 +216,12 @@ function CalendarScreen({onClose}: CalendarScreenProps) {
             <Text style={styles.emptyText}>
               Select a date to view transactions.
             </Text>
-          ) : getSelectedDateTransactions().length === 0 ? (
+          ) : selectedDateTransactions.length === 0 ? (
             <Text style={styles.emptyText}>
               No transactions on this date.
             </Text>
           ) : (
-            getSelectedDateTransactions().map(item => (
+            selectedDateTransactions.map(item => (
               <View key={item.id} style={styles.transactionCard}>
                 <View>
                   <Text style={styles.transactionTitle}>
@@ -311,6 +342,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 
+  dayIndicatorContainer: {
+    height: 7,
+    marginTop: 3,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  transactionDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.red,
+  },
+
   selectedDay: {
     backgroundColor: COLORS.primary,
     borderRadius: 12,
@@ -319,6 +364,18 @@ const styles = StyleSheet.create({
   selectedDayText: {
     color: COLORS.white,
     fontWeight: 'bold',
+  },
+
+  legend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 14,
+    gap: 8,
+  },
+
+  legendText: {
+    fontSize: 12,
+    color: COLORS.muted,
   },
 
   transactionsSection: {

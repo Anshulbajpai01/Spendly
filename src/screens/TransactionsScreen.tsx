@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 
 
 import {
-  SafeAreaView,
+
   View,
   Text,
   TouchableOpacity,
@@ -10,6 +10,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {COLORS} from '../constants/theme';
 import {
@@ -68,7 +69,9 @@ function TransactionsScreen({onClose}: TransactionsScreenProps) {
   );
 };
     return (
-    <SafeAreaView style={{flex: 1, backgroundColor: COLORS.background}}>
+    <SafeAreaView
+  style={{flex: 1, backgroundColor: COLORS.background}}
+  edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={{padding: 22}}>
         <TouchableOpacity onPress={onClose}>
           <Text style={{color: COLORS.primary, fontSize: 16}}>

@@ -6,7 +6,7 @@ import {
   updateSavingsGoal,
 } from '../database/savingsGoalService';
 import {
-  SafeAreaView,
+
   View,
   Text,
   TextInput,
@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Alert,
 } from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {COLORS} from '../constants/theme';
 import {formatCurrency} from '../utils/currency';
@@ -54,7 +55,7 @@ const handleUpdateSavings = async () => {
   if (!goal) {
     Alert.alert('Error', 'Please select a goal.');
     return;
-  } 
+  }
 
   if (goal.savedAmount === goal.targetAmount) {
   Alert.alert('Goal Completed', 'This savings goal is already completed.');
@@ -129,7 +130,9 @@ useEffect(() => {
 }, []);
 
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: COLORS.background}}>
+    <SafeAreaView
+  style={{flex: 1, backgroundColor: COLORS.background}}
+  edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={{padding: 22}}>
         <TouchableOpacity onPress={onClose}>
           <Text style={{color: COLORS.primary, fontSize: 16}}>← Back</Text>

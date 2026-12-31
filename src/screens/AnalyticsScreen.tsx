@@ -1,13 +1,14 @@
 import React, {useEffect, useState} from 'react';
 
 import {
-  SafeAreaView,
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+
+import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {COLORS} from '../constants/theme';
 
@@ -69,7 +70,9 @@ setCategoryExpenses(expensesByCategory);
     loadAnalytics();
   }, []);
     return (
-    <SafeAreaView style={{flex: 1, backgroundColor: COLORS.background}}>
+    <SafeAreaView
+  style={{flex: 1, backgroundColor: COLORS.background}}
+  edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={{padding: 22}}>
         <TouchableOpacity onPress={onClose}>
           <Text style={{color: COLORS.primary, fontSize: 16}}>
