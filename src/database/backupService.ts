@@ -13,6 +13,7 @@ interface SpendlyBackup {
   data: {
     transactions: BackupRow[];
     budgets: BackupRow[];
+    budgetPeriods?: BackupRow[];
     savingsGoals: BackupRow[];
     settings: BackupRow[];
   };
@@ -39,6 +40,7 @@ export const createFullBackup = async (): Promise<string> => {
     data: {
       transactions: await getTableData('transactions'),
       budgets: await getTableData('budgets'),
+      budgetPeriods: await getTableData('budget_periods'),
       savingsGoals: await getTableData('savings_goals'),
       settings: await getTableData('settings'),
     },
@@ -173,6 +175,22 @@ const isValidBackup = (
       typeof item.month === 'string',
   );
 
+  // Older backups do not have custom budget periods.
+  const periods = backup.data.budgetPeriods ?? [];
+
+  const validPeriods =
+    Array.isArray(periods) &&
+    periods.every(
+      (item: any) =>
+        item &&
+        typeof item.id === 'string' &&
+        Number.isFinite(Number(item.amount)) &&
+        Number(item.amount) > 0 &&
+        typeof item.startDate === 'string' &&
+        typeof item.endDate === 'string' &&
+        typeof item.createdAt === 'string',
+    );
+
   const validGoals = savingsGoals.every(
     (item: any) =>
       item &&
@@ -196,6 +214,7 @@ const isValidBackup = (
   return (
     validTransactions &&
     validBudgets &&
+    validPeriods &&
     validGoals &&
     validSettings
   );
@@ -263,6 +282,26 @@ export const restoreBackup = async (): Promise<void> => {
           item.month,
         ],
       );
+    }
+
+    if (backup.data.budgetPeriods) {
+      await db.execute('DELETE FROM budget_periods');
+
+      for (const item of backup.data.budgetPeriods) {
+        await db.execute(
+          `INSERT INTO budget_periods
+          (id, amount, startDate, endDate, isActive, createdAt)
+          VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            item.id,
+            Number(item.amount),
+            item.startDate,
+            item.endDate,
+            Number(item.isActive) ? 1 : 0,
+            item.createdAt,
+          ],
+        );
+      }
     }
 
     for (const item of backup.data.savingsGoals) {

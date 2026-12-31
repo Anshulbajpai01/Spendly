@@ -21,6 +21,8 @@ import {
 import {Transaction} from '../types/transaction';
 import {formatDate} from '../utils/formatDate';
 import {formatCurrency} from '../utils/currency';
+import {getCategoryEmoji} from '../utils/category';
+import AddTransactionScreen from './AddTransactionScreen';
 interface TransactionsScreenProps {
   onClose: () => void;
 }
@@ -28,6 +30,7 @@ interface TransactionsScreenProps {
 function TransactionsScreen({onClose}: TransactionsScreenProps) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Transaction | null>(null);
 
   const loadTransactions = async () => {
     try {
@@ -68,7 +71,29 @@ function TransactionsScreen({onClose}: TransactionsScreenProps) {
     ],
   );
 };
+  const showActions = (item: Transaction) => {
+    Alert.alert(item.title, formatCurrency(item.amount), [
+      {text: 'Cancel', style: 'cancel'},
+      {text: 'Delete', style: 'destructive', onPress: () => handleDelete(item.id)},
+      {text: 'Edit', onPress: () => setEditing(item)},
+    ]);
+  };
+
+  if (editing) {
     return (
+      <AddTransactionScreen
+        initialType={editing.type}
+        transaction={editing}
+        onClose={() => setEditing(null)}
+        onSaved={async () => {
+          await loadTransactions();
+          setEditing(null);
+        }}
+      />
+    );
+  }
+
+  return (
     <SafeAreaView
   style={{flex: 1, backgroundColor: COLORS.background}}
   edges={['top', 'left', 'right']}>
@@ -108,8 +133,9 @@ function TransactionsScreen({onClose}: TransactionsScreenProps) {
     </Text>
   ) : (
     transactions.map(item => (
-      <View
+      <TouchableOpacity
         key={item.id}
+        onPress={() => showActions(item)}
         style={{
           backgroundColor: COLORS.white,
           padding: 16,
@@ -117,7 +143,7 @@ function TransactionsScreen({onClose}: TransactionsScreenProps) {
           marginBottom: 12,
         }}>
         <Text style={{fontSize: 16, fontWeight: 'bold', color: COLORS.navy}}>
-          {item.title}
+          {getCategoryEmoji(item.category)} {item.title}
         </Text>
 
         <Text style={{color: COLORS.muted, marginTop: 5}}>
@@ -134,15 +160,7 @@ function TransactionsScreen({onClose}: TransactionsScreenProps) {
           {item.type === 'income' ? '+' : '-'}
           {formatCurrency(item.amount)}
         </Text>
-
-        <TouchableOpacity
-          onPress={() => handleDelete(item.id)}
-          style={{marginTop: 12}}>
-          <Text style={{color: COLORS.red, fontWeight: '600'}}>
-            Delete Transaction
-          </Text>
-        </TouchableOpacity>
-      </View>
+      </TouchableOpacity>
     ))
   )}
 </View>

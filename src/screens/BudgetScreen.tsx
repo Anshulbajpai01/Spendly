@@ -15,6 +15,7 @@ import {
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
+import {formatCurrency} from '../utils/currency';
 import {COLORS} from '../constants/theme';
 
 import {
@@ -159,7 +160,7 @@ function BudgetScreen({onClose, onSaved}: BudgetScreenProps) {
 
       Alert.alert(
         'Budget Updated 🎉',
-        `Your budget of ₹${budgetAmount} has been saved for ${duration} days.`,
+        `Your budget of ${formatCurrency(Number(budgetAmount))} has been saved for ${duration} days.`,
         [
           {
             text: 'Done',

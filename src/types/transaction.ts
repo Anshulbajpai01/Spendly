@@ -7,6 +7,9 @@ export type TransactionCategory =
   | 'Bills'
   | 'Education'
   | 'Health'
+  | 'Salary'
+  | 'Tuition'
+  | 'Gift'
   | 'Other';
 
 export interface Transaction {

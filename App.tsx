@@ -33,6 +33,8 @@ import BackupScreen from './src/screens/BackupScreen';
 
 import {hasOpeningBalance} from './src/database/settingsService';
 import {formatDate} from './src/utils/formatDate';
+import {formatCurrency} from './src/utils/currency';
+import {getCategoryEmoji} from './src/utils/category';
 import {getRecentTransactions} from './src/database/transactionService';
 import {getBalanceSummary} from './src/database/balanceService';
 import {initializeDatabase} from './src/database/database';
@@ -70,25 +72,6 @@ const AnimatedTransactionRow = ({
     };
   }, [rowAnim, index]);
 
-  const getCategoryEmoji = () => {
-    switch (item.category) {
-      case 'Food':
-        return '🍔';
-      case 'Travel':
-        return '🚕';
-      case 'Shopping':
-        return '🛍️';
-      case 'Bills':
-        return '📄';
-      case 'Education':
-        return '📚';
-      case 'Health':
-        return '❤️';
-      default:
-        return '💰';
-    }
-  };
-
   return (
     <Animated.View
       style={[
@@ -114,7 +97,7 @@ const AnimatedTransactionRow = ({
           },
         ]}>
         <Text style={styles.transactionEmoji}>
-          {getCategoryEmoji()}
+          {getCategoryEmoji(item.category)}
         </Text>
       </View>
 
@@ -135,10 +118,21 @@ const AnimatedTransactionRow = ({
           },
         ]}>
         {item.type === 'expense' ? '- ' : '+ '}
-        ₹ {item.amount.toLocaleString('en-IN')}
+        {formatCurrency(item.amount)}
       </Text>
     </Animated.View>
   );
+};
+
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return 'Good Morning';
+  }
+  if (hour >= 12 && hour < 17) {
+    return 'Good Afternoon';
+  }
+  return 'Good Evening';
 };
 
 function App() {
@@ -661,7 +655,7 @@ function App() {
           <Animated.View
             style={[styles.header, getEntranceStyle(headerAnim)]}>
             <View>
-              <Text style={styles.greeting}>Good Morning 👋</Text>
+              <Text style={styles.greeting}>{getGreeting()} 👋</Text>
               <Text style={styles.userName}>Welcome to Spendly</Text>
             </View>
 
@@ -679,7 +673,7 @@ function App() {
             <Text style={styles.balanceLabel}>Available Balance</Text>
 
             <Text style={styles.balanceAmount}>
-              ₹ {displayedBalance.toLocaleString('en-IN')}
+              {formatCurrency(displayedBalance)}
             </Text>
 
             <View style={styles.balanceDivider} />
@@ -689,7 +683,7 @@ function App() {
                 <Text style={styles.statLabel}>↑ Total Income</Text>
 
                 <Text style={styles.incomeAmount}>
-                  ₹ {displayedIncome.toLocaleString('en-IN')}
+                  {formatCurrency(displayedIncome)}
                 </Text>
               </View>
 
@@ -697,7 +691,7 @@ function App() {
                 <Text style={styles.statLabel}>↓ Total Expense</Text>
 
                 <Text style={styles.expenseAmount}>
-                  ₹ {displayedExpense.toLocaleString('en-IN')}
+                  {formatCurrency(displayedExpense)}
                 </Text>
               </View>
             </View>
@@ -732,7 +726,7 @@ function App() {
                   <Text style={styles.budgetLabel}>You've spent</Text>
 
                   <Text style={styles.budgetAmount}>
-                    ₹ {monthlyExpenses.toLocaleString('en-IN')}
+                    {formatCurrency(monthlyExpenses)}
                   </Text>
                 </View>
 
@@ -759,14 +753,14 @@ function App() {
               <View style={styles.budgetBottom}>
                 <Text style={styles.budgetSmall}>
                   {monthlyBudget > monthlyExpenses
-                    ? `₹ ${(monthlyBudget - monthlyExpenses).toLocaleString('en-IN')} remaining`
+                    ? `${formatCurrency(monthlyBudget - monthlyExpenses)} remaining`
                     : monthlyBudget > 0
-                      ? `₹ ${(monthlyExpenses - monthlyBudget).toLocaleString('en-IN')} overspent`
+                      ? `${formatCurrency(monthlyExpenses - monthlyBudget)} overspent`
                       : 'No budget set'}
                 </Text>
 
                 <Text style={styles.budgetSmall}>
-                  Budget: ₹ {monthlyBudget.toLocaleString('en-IN')}
+                  Budget: {formatCurrency(monthlyBudget)}
                 </Text>
               </View>
             </View>

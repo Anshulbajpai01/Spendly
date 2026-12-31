@@ -18,49 +18,76 @@ import {
   TransactionCategory,
   TransactionType,
 } from '../types/transaction';
-import {addTransaction} from '../database/transactionService';
+import {
+  addTransaction,
+  updateTransaction,
+} from '../database/transactionService';
 import {validateTransaction} from '../utils/validation';
 
 interface Props {
   onClose: () => void;
   onSaved: () => void;
   initialType: TransactionType;
+  transaction?: Transaction;
 }
 
-const categories: TransactionCategory[] = [
-  'Food',
-  'Travel',
-  'Shopping',
-  'Bills',
-  'Education',
-  'Health',
-  'Other',
-];
+const categories: Record<TransactionType, TransactionCategory[]> = {
+  expense: [
+    'Food',
+    'Travel',
+    'Shopping',
+    'Bills',
+    'Education',
+    'Health',
+    'Other',
+  ],
+  income: ['Salary', 'Tuition', 'Gift', 'Other'],
+};
 
 function AddTransactionScreen({
   onClose,
   onSaved,
   initialType,
+  transaction: existing,
 }: Props) {
-  const [type, setType] = useState<TransactionType>(initialType);
-  const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState<TransactionCategory>('Food');
-  const [note, setNote] = useState('');
+  const [type, setType] = useState<TransactionType>(
+    existing?.type ?? initialType,
+  );
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [amount, setAmount] = useState(
+    existing ? String(existing.amount) : '',
+  );
+  const [category, setCategory] = useState<TransactionCategory>(
+    existing?.category ?? categories[initialType][0],
+  );
+  const [note, setNote] = useState(existing?.note ?? '');
+
+  const changeType = (next: TransactionType) => {
+    setType(next);
+    if (!categories[next].includes(category)) {
+      setCategory(categories[next][0]);
+    }
+  };
+
+  // Keep an older entry's category selectable while editing it.
+  const options =
+    existing?.type === type && !categories[type].includes(existing.category)
+      ? [...categories[type], existing.category]
+      : categories[type];
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
     const numericAmount = Number(amount);
 
     const transaction: Transaction = {
-      id: Date.now().toString(),
+      id: existing?.id ?? Date.now().toString(),
       title: title.trim(),
       amount: numericAmount,
       type,
       category,
-      date: new Date().toISOString(),
+      date: existing?.date ?? new Date().toISOString(),
       note: note.trim(),
-      createdAt: new Date().toISOString(),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
     };
 
     const error = validateTransaction(transaction);
@@ -72,7 +99,7 @@ function AddTransactionScreen({
 
     try {
       setSaving(true);
-      await addTransaction(transaction);
+      await (existing ? updateTransaction : addTransaction)(transaction);
       Alert.alert('Success', 'Transaction saved successfully!');
       onSaved();
     } catch {
@@ -97,7 +124,9 @@ function AddTransactionScreen({
             <Text style={styles.back}>← Back</Text>
           </TouchableOpacity>
 
-          <Text style={styles.heading}>Add Transaction</Text>
+          <Text style={styles.heading}>
+            {existing ? 'Edit Transaction' : 'Add Transaction'}
+          </Text>
 
           <View style={{width: 45}} />
         </View>
@@ -108,7 +137,7 @@ function AddTransactionScreen({
               styles.typeButton,
               type === 'expense' && styles.activeExpense,
             ]}
-            onPress={() => setType('expense')}>
+            onPress={() => changeType('expense')}>
             <Text style={styles.typeText}>Expense</Text>
           </TouchableOpacity>
 
@@ -117,7 +146,7 @@ function AddTransactionScreen({
               styles.typeButton,
               type === 'income' && styles.activeIncome,
             ]}
-            onPress={() => setType('income')}>
+            onPress={() => changeType('income')}>
             <Text style={styles.typeText}>Income</Text>
           </TouchableOpacity>
         </View>
@@ -126,7 +155,9 @@ function AddTransactionScreen({
 
         <TextInput
           style={styles.input}
-          placeholder="e.g. Grocery shopping"
+          placeholder={
+            type === 'income' ? 'e.g. Monthly salary' : 'e.g. Grocery shopping'
+          }
           placeholderTextColor={COLORS.muted}
           value={title}
           onChangeText={setTitle}
@@ -146,7 +177,7 @@ function AddTransactionScreen({
         <Text style={styles.label}>Category</Text>
 
         <View style={styles.categories}>
-          {categories.map(item => (
+          {options.map(item => (
             <TouchableOpacity
               key={item}
               style={[

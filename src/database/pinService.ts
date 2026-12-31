@@ -173,6 +173,7 @@ export const resetAllFinancialData = async (): Promise<void> => {
   await db.executeBatch([
     ['DELETE FROM transactions'],
     ['DELETE FROM budgets'],
+    ['DELETE FROM budget_periods'],
     ['DELETE FROM savings_goals'],
     ['DELETE FROM settings'],
   ]);
